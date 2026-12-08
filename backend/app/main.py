@@ -44,6 +44,17 @@ app.include_router(chat.router, prefix=settings.API_PREFIX)
 app.include_router(admin.router, prefix=settings.API_PREFIX)
 app.include_router(meta.router, prefix=settings.API_PREFIX)
 
+@app.get("/")
+@app.get("/api")
+def api_root():
+    return {
+        "status": "running",
+        "platform": "Grow With Gyan API",
+        "version": settings.APP_VERSION,
+        "docs": "/docs",
+        "health": "/api/health",
+    }
+
 @app.get("/api/health")
 def health_check():
     return {

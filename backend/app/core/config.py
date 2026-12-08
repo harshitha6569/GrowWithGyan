@@ -10,10 +10,10 @@ load_dotenv()
 def _parse_cors_origins() -> list[str]:
     raw = os.getenv(
         "CORS_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,https://growwithgyan.onrender.com",
     )
     origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
-    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+    return origins or ["http://localhost:5173", "http://127.0.0.1:5173", "https://growwithgyan.onrender.com"]
 
 
 class Settings(BaseModel):

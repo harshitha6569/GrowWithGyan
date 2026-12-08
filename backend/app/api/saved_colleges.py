@@ -1,10 +1,11 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from ..core.database import get_db
 from ..models import User, SavedCollege, College, Branch, CollegeFee
 from ..schemas.schemas import SavedCollegeCreate, SavedCollegeItem
+from ..services.recommendation_engine import RecommendationEngine
 from .deps import get_current_user
 
 router = APIRouter(prefix="/saved-colleges", tags=["Saved Colleges"])
@@ -32,7 +33,9 @@ def list_saved_colleges(
                 college_id=s.college.id,
                 college_code=s.college.college_code,
                 college_name=s.college.official_name,
-                district=s.college.district,
+                district=RecommendationEngine._resolve_effective_district(
+                    s.college.district, s.college.address, s.college.official_name
+                ),
                 branch_id=s.branch.id,
                 branch_code=s.branch.branch_code,
                 branch_name=s.branch.normalized_branch_name,
@@ -49,6 +52,13 @@ def save_college(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    college = db.query(College).filter_by(id=req.college_id).first()
+    if not college:
+        raise HTTPException(status_code=404, detail="College not found.")
+    branch = db.query(Branch).filter_by(id=req.branch_id).first()
+    if not branch:
+        raise HTTPException(status_code=404, detail="Branch not found.")
+
     # Check if already saved
     existing = db.query(SavedCollege).filter_by(
         user_id=current_user.id,
@@ -81,7 +91,9 @@ def save_college(
         college_id=target.college.id,
         college_code=target.college.college_code,
         college_name=target.college.official_name,
-        district=target.college.district,
+        district=RecommendationEngine._resolve_effective_district(
+            target.college.district, target.college.address, target.college.official_name
+        ),
         branch_id=target.branch.id,
         branch_code=target.branch.branch_code,
         branch_name=target.branch.normalized_branch_name,
@@ -92,7 +104,7 @@ def save_college(
 
 @router.delete("/{saved_id}")
 def delete_saved_college(
-    saved_id: int,
+    saved_id: int = Path(..., ge=1, description="Saved college entry ID", examples=[1]),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):

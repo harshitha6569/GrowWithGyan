@@ -1,9 +1,16 @@
-const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
-const API_BASE = rawApiBase
-  ? rawApiBase.endsWith('/api')
-    ? rawApiBase
-    : `${rawApiBase}/api`
-  : '/api';
+const rawEnvBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+
+const resolveApiBase = (): string => {
+  if (!rawEnvBase) return '/api';
+  const withScheme = /^https?:\/\//i.test(rawEnvBase)
+    ? rawEnvBase
+    : /^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawEnvBase)
+      ? `http://${rawEnvBase}`
+      : `https://${rawEnvBase}`;
+  return withScheme.endsWith('/api') ? withScheme : `${withScheme}/api`;
+};
+
+const API_BASE = resolveApiBase();
 
 async function parseErrorDetail(res: Response, fallback: string): Promise<string> {
   try {
@@ -19,6 +26,30 @@ async function parseErrorDetail(res: Response, fallback: string): Promise<string
   }
 }
 
+async function requestJson<T = any>(
+  path: string,
+  init: RequestInit = {},
+  fallbackError = 'Request failed'
+): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, init);
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res, fallbackError));
+  }
+  const text = await res.text();
+  if (!text.trim()) {
+    throw new Error(
+      'Backend API returned an empty response. Check VITE_API_BASE_URL or Render API routing.'
+    );
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(
+      'Backend API returned a non-JSON response. Please check your API server URL or wait a few seconds if it is waking up.'
+    );
+  }
+}
+
 export function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('token');
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -27,98 +58,98 @@ export function getAuthHeader(): Record<string, string> {
 export const api = {
   // Auth
   async register(data: any) {
-    const res = await fetch(`${API_BASE}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'Registration failed'));
-    }
-    return res.json();
+    return requestJson(
+      '/auth/register',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      },
+      'Registration failed'
+    );
   },
 
   async login(data: any) {
-    const res = await fetch(`${API_BASE}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'Login failed'));
-    }
-    return res.json();
+    return requestJson(
+      '/auth/login',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      },
+      'Login failed'
+    );
   },
 
   async getMe() {
-    const res = await fetch(`${API_BASE}/auth/me`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Unauthorized');
-    return res.json();
+    return requestJson(
+      '/auth/me',
+      { headers: { ...getAuthHeader() } },
+      'Unauthorized'
+    );
   },
 
   // Profile
   async getProfile() {
-    const res = await fetch(`${API_BASE}/profile`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Failed to fetch profile');
-    return res.json();
+    return requestJson(
+      '/profile',
+      { headers: { ...getAuthHeader() } },
+      'Failed to fetch profile'
+    );
   },
 
   async updateProfile(data: any) {
-    const res = await fetch(`${API_BASE}/profile`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+    return requestJson(
+      '/profile',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'Failed to update profile'));
-    }
-    return res.json();
+      'Failed to update profile'
+    );
   },
 
   // Prediction
   async predict(data: any) {
-    const res = await fetch(`${API_BASE}/recommendations/predict`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+    return requestJson(
+      '/recommendations/predict',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'Prediction failed'));
-    }
-    return res.json();
+      'Prediction failed'
+    );
   },
 
   async aiRecommend(data: any) {
-    const res = await fetch(`${API_BASE}/recommendations/ai-recommend`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+    return requestJson(
+      '/recommendations/ai-recommend',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'AI recommendation failed'));
-    }
-    return res.json();
+      'AI recommendation failed'
+    );
   },
 
   async getPredictionHistory() {
-    const res = await fetch(`${API_BASE}/recommendations/history`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Failed to load history');
-    return res.json();
+    return requestJson(
+      '/recommendations/history',
+      { headers: { ...getAuthHeader() } },
+      'Failed to load history'
+    );
   },
 
   // Colleges
@@ -127,126 +158,139 @@ export const api = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== '') query.append(k, String(v));
     });
-    const res = await fetch(`${API_BASE}/colleges?${query.toString()}`);
-    if (!res.ok) throw new Error('Failed to fetch colleges');
-    return res.json();
+    return requestJson(
+      `/colleges?${query.toString()}`,
+      {},
+      'Failed to fetch colleges'
+    );
   },
 
   async getCollegeDetails(id: number) {
-    const res = await fetch(`${API_BASE}/colleges/${id}`);
-    if (!res.ok) throw new Error('Failed to fetch college details');
-    return res.json();
+    return requestJson(
+      `/colleges/${id}`,
+      {},
+      'Failed to fetch college details'
+    );
   },
 
   async compareColleges(items: any[]) {
-    const res = await fetch(`${API_BASE}/colleges/compare`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items }),
-    });
-    if (!res.ok) throw new Error('Failed to compare colleges');
-    return res.json();
+    return requestJson(
+      '/colleges/compare',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      },
+      'Failed to compare colleges'
+    );
   },
 
   // Saved Colleges
   async getSavedColleges() {
-    const res = await fetch(`${API_BASE}/saved-colleges`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Failed to fetch saved colleges');
-    return res.json();
+    return requestJson(
+      '/saved-colleges',
+      { headers: { ...getAuthHeader() } },
+      'Failed to fetch saved colleges'
+    );
   },
 
   async saveCollege(collegeId: number, branchId: number, notes?: string) {
-    const res = await fetch(`${API_BASE}/saved-colleges`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+    return requestJson(
+      '/saved-colleges',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify({ college_id: collegeId, branch_id: branchId, notes }),
       },
-      body: JSON.stringify({ college_id: collegeId, branch_id: branchId, notes }),
-    });
-    if (!res.ok) throw new Error('Failed to save college');
-    return res.json();
+      'Failed to save college'
+    );
   },
 
   async deleteSavedCollege(savedId: number) {
-    const res = await fetch(`${API_BASE}/saved-colleges/${savedId}`, {
-      method: 'DELETE',
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Failed to remove saved college');
-    return res.json();
+    return requestJson(
+      `/saved-colleges/${savedId}`,
+      {
+        method: 'DELETE',
+        headers: { ...getAuthHeader() },
+      },
+      'Failed to remove saved college'
+    );
   },
 
   // Chatbot
   async sendChatMessage(message: string, conversationId = 'default', language: 'en' | 'kn' = 'en') {
-    const res = await fetch(`${API_BASE}/chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+    return requestJson(
+      '/chat',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeader(),
+        },
+        body: JSON.stringify({ message, conversation_id: conversationId, language }),
       },
-      body: JSON.stringify({ message, conversation_id: conversationId, language }),
-    });
-    if (!res.ok) throw new Error('Chatbot request failed');
-    return res.json();
+      'Chatbot request failed'
+    );
   },
 
   async getChatHistory(conversationId = 'default') {
-    const res = await fetch(`${API_BASE}/chat/history/${conversationId}`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) return [];
-    return res.json();
+    try {
+      return await requestJson(
+        `/chat/history/${conversationId}`,
+        { headers: { ...getAuthHeader() } },
+        'Failed to load chat history'
+      );
+    } catch {
+      return [];
+    }
   },
 
   // Metadata
   async getBranches() {
-    const res = await fetch(`${API_BASE}/branches`);
-    return res.json();
+    return requestJson('/branches', {}, 'Failed to fetch branches');
   },
 
   async getCategories() {
-    const res = await fetch(`${API_BASE}/categories`);
-    return res.json();
+    return requestJson('/categories', {}, 'Failed to fetch categories');
   },
 
   async getDistricts() {
-    const res = await fetch(`${API_BASE}/districts`);
-    return res.json();
+    return requestJson('/districts', {}, 'Failed to fetch districts');
   },
 
   // Admin
   async getAdminStats() {
-    const res = await fetch(`${API_BASE}/admin/data-quality`, {
-      headers: { ...getAuthHeader() },
-    });
-    if (!res.ok) throw new Error('Admin unauthorized');
-    return res.json();
+    return requestJson(
+      '/admin/data-quality',
+      { headers: { ...getAuthHeader() } },
+      'Admin unauthorized'
+    );
   },
 
   async getAdminDataSources() {
-    const res = await fetch(`${API_BASE}/admin/data-sources`);
-    return res.json();
+    return requestJson('/admin/data-sources', {}, 'Failed to fetch data sources');
   },
 
   async getImportLogs() {
-    const res = await fetch(`${API_BASE}/admin/imports`, {
-      headers: { ...getAuthHeader() },
-    });
-    return res.json();
+    return requestJson(
+      '/admin/imports',
+      { headers: { ...getAuthHeader() } },
+      'Failed to fetch import logs'
+    );
   },
 
   async uploadDataset(formData: FormData) {
-    const res = await fetch(`${API_BASE}/admin/import`, {
-      method: 'POST',
-      headers: { ...getAuthHeader() },
-      body: formData,
-    });
-    if (!res.ok) {
-      throw new Error(await parseErrorDetail(res, 'Upload failed'));
-    }
-    return res.json();
+    return requestJson(
+      '/admin/import',
+      {
+        method: 'POST',
+        headers: { ...getAuthHeader() },
+        body: formData,
+      },
+      'Upload failed'
+    );
   }
 };

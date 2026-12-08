@@ -11,6 +11,8 @@ import { api } from '../services/api';
 import { useTranslation } from '../i18n/useTranslation';
 import { ChatMessage } from '../types';
 
+const makeTimestamp = () => new Date().toISOString();
+
 const renderInlineFormatting = (line: string): React.ReactNode[] => {
   const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
   return parts.map((part, idx) => {
@@ -95,16 +97,15 @@ export const ChatWidget: React.FC = () => {
       message: t.chat.greeting,
       intent: 'greeting',
       source_mode: 'hybrid',
-      created_at: new Date().toISOString()
+      created_at: makeTimestamp()
     }
   ]);
   const [loading, setLoading] = useState(false);
-  const [customSuggestions, setCustomSuggestions] = useState<string[] | null>(null);
-  const suggestions = customSuggestions ?? t.chat.defaultSuggestions;
-
-  useEffect(() => {
-    setCustomSuggestions(null);
-  }, [language]);
+  const [customSuggestions, setCustomSuggestions] = useState<{ lang: 'en' | 'kn'; items: string[] } | null>(null);
+  const suggestions =
+    customSuggestions && customSuggestions.lang === language
+      ? customSuggestions.items
+      : t.chat.defaultSuggestions;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -126,7 +127,7 @@ export const ChatWidget: React.FC = () => {
     const newMsg: ChatMessage = {
       role: 'user',
       message: text,
-      created_at: new Date().toISOString()
+      created_at: makeTimestamp()
     };
     setMessages(prev => [...prev, newMsg]);
     setLoading(true);
@@ -138,11 +139,11 @@ export const ChatWidget: React.FC = () => {
         message: res.reply,
         intent: res.intent,
         source_mode: res.source_mode || 'database',
-        created_at: new Date().toISOString()
+        created_at: makeTimestamp()
       };
       setMessages(prev => [...prev, botMsg]);
       if (res.suggested_questions && res.suggested_questions.length > 0) {
-        setCustomSuggestions(res.suggested_questions);
+        setCustomSuggestions({ lang: language, items: res.suggested_questions });
       }
     } catch {
       setMessages(prev => [
@@ -151,7 +152,7 @@ export const ChatWidget: React.FC = () => {
           role: 'assistant',
           message: t.chat.errorFallback,
           source_mode: 'general_ai',
-          created_at: new Date().toISOString()
+          created_at: makeTimestamp()
         }
       ]);
     } finally {
