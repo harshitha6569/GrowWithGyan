@@ -66,6 +66,11 @@ class ChatbotService:
         (r"\b(?:univesity|univercity)\b", "university"),
         (r"\bbussiness\b", "business"),
         (r"\b(?:karnatka|katnataka)\b", "karnataka"),
+        (r"\b(?:placment|placemnt|placments|placemnts|palcement|placeemnt)\b", "placement"),
+        (r"\b(?:sallery|salry|salery)\b", "salary"),
+        (r"\b(?:medain|meadian)\b", "median"),
+        (r"\b(?:pakage|packge|packges)\b", "package"),
+        (r"\b(?:nrif|nirff)\b", "nirf"),
     ]
 
     DISTRICT_SEARCH_VARIANTS = {
@@ -110,6 +115,11 @@ class ChatbotService:
         "bmsit": "E126",
         "nie": "E178",
         "dsu": "E240",
+        "kletech": "E241",
+        "kletu": "E241",
+        "rvitm": "E275",
+        "rvu": "E285",
+        "pesec": "E141",
     }
 
     DISTRICT_ALIASES = {
@@ -684,20 +694,22 @@ class ChatbotService:
                 f"{f'₹{snq_fee:,}' if snq_fee else '-'} | "
                 f"{f'₹{priv_fee:,}' if priv_fee else '-'} | "
                 f"{f'{int(best_gm):,}' if best_gm else '-'} | "
+                f"{f'{col.placement_rate:.1f}%' if col.placement_rate is not None else '-'} | "
+                f"{f'₹{col.median_salary:.2f} LPA' if col.median_salary is not None else '-'} | "
                 f"{intake} (SNQ {snq_seats}) |"
             )
 
         if is_kn:
             header = (
                 "### ದೃಢೀಕೃತ ಕಾಲೇಜು ಹೋಲಿಕೆ (Grow With Gyan ಡೇಟಾಬೇಸ್):\n\n"
-                "| ಕೋಡ್ | ಕಾಲೇಜು | ಜಿಲ್ಲೆ | ಸರ್ಕಾರಿ ಶುಲ್ಕ | SNQ ಶುಲ್ಕ | ಖಾಸಗಿ ಶುಲ್ಕ | ಉತ್ತಮ GM ಕಟ್-ಆಫ್ | ಸೀಟುಗಳು |\n"
-                "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |\n"
+                "| ಕೋಡ್ | ಕಾಲೇಜು | ಜಿಲ್ಲೆ | ಸರ್ಕಾರಿ ಶುಲ್ಕ | SNQ ಶುಲ್ಕ | ಖಾಸಗಿ ಶುಲ್ಕ | ಉತ್ತಮ GM ಕಟ್-ಆಫ್ | ಉದ್ಯೋಗ % | ಮಧ್ಯಮ ವೇತನ | ಸೀಟುಗಳು |\n"
+                "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n"
             )
         else:
             header = (
                 "### Verified College Comparison (Grow With Gyan Database):\n\n"
-                "| Code | College | District | Govt Tuition | SNQ Waiver | Private / COMEDK | Best GM Cutoff (2026 R1) | Intake (SNQ) |\n"
-                "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |\n"
+                "| Code | College | District | Govt Tuition | SNQ Waiver | Private / COMEDK | Best GM Cutoff (2026 R1) | Placement % | Median Salary | Intake (SNQ) |\n"
+                "| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n"
             )
 
         return ChatResponse(
@@ -1175,10 +1187,20 @@ class ChatbotService:
             fee_parts.append(
                 f"Private/Mgmt Fee: ₹{priv_vals[0]:,}" + (f"–₹{priv_vals[-1]:,}" if priv_vals[-1] != priv_vals[0] else "") + "/yr"
             )
+        extra_parts = []
+        if college.nirf_rank:
+            extra_parts.append(f"NIRF Rank: #{college.nirf_rank}")
+        if college.placement_rate is not None:
+            extra_parts.append(f"UG Placement Rate (NIRF): {college.placement_rate:.1f}%")
+        if college.median_salary is not None:
+            extra_parts.append(f"Median Salary (NIRF): ₹{college.median_salary:.2f} LPA")
+        if college.official_website:
+            extra_parts.append(f"Website: {college.official_website}")
         return (
             f"College: {college.official_name} ({college.college_code}), "
             f"Location: {loc_str}, Type: {college.college_type}, "
             + (", ".join(fee_parts) if fee_parts else "Fee: Refer KEA")
+            + (f", {', '.join(extra_parts)}" if extra_parts else "")
             + f", Seats across branches: Total Intake={total_intake}, COMEDK={comedk_seats}, Mgmt={mgmt_seats}, SNQ={snq_seats}"
             + f", Sample GM Cutoffs (2026 R1): {cut_summary}"
         )
@@ -1203,41 +1225,75 @@ class ChatbotService:
         asks_branches = any(w in lower for w in ["branch", "branches", "course", "courses", "seat", "seats", "intake", "ವಿಭಾಗ", "ಸೀಟು"])
         asks_career_or_general = any(w in lower for w in ["scope", "career", "good", "review", "advice", "compare", "vs", "how to prepare"])
 
-        # Handle unpopulated college fields (placements, NIRF, website) gracefully in Hybrid mode:
-        # Never invent placement/NIRF stats, but still share verified DB profile + helpful guidance!
-        if any(w in lower for w in ["placement", "package", "salary", "ctc", "nirf", "website", "url", "hostel fee", "ಪ್ಲೇಸ್‌ಮೆಂಟ್", "ಪ್ಯಾಕೇಜ್"]):
+        # Verified NIRF Placements, Median Salary, NIRF Rank, and Official Website handler
+        if any(w in lower for w in ["placement", "package", "salary", "ctc", "median", "nirf", "website", "url", "hostel fee", "ಪ್ಲೇಸ್‌ಮೆಂಟ್", "ಪ್ಯಾಕೇಜ್", "ವೇತನ", "ಉದ್ಯೋಗ", "ವೆಬ್‌ಸೈಟ್"]):
             min_fee = db.query(func.min(CollegeFee.tuition_fee)).filter(
                 CollegeFee.college_id == college.id, CollegeFee.tuition_fee > 0
             ).scalar()
             fee_txt = f"₹{int(min_fee):,}/year" if min_fee else ("ದಾಖಲಾಗಿಲ್ಲ" if is_kn else "Not listed")
+            has_nirf_stats = (
+                college.nirf_rank is not None
+                or college.placement_rate is not None
+                or college.median_salary is not None
+            )
+            website_str = college.official_website if college.official_website else ("ದಾಖಲಾಗಿಲ್ಲ" if is_kn else "Not listed")
             if is_kn:
-                reply = (
-                    f"**{college.official_name}** (`{college.college_code}`) ಕುರಿತು ಪ್ರಮುಖ ಮಾಹಿತಿ:\n\n"
-                    f"- **ಸ್ಥಳ:** {loc_str}\n"
-                    f"- **ಪ್ರಕಾರ:** {college.college_type} ({college.affiliation})\n"
-                    f"- **ಸರ್ಕಾರಿ ಕೋಟಾ ಬೋಧನಾ ಶುಲ್ಕ:** {fee_txt}\n\n"
-                    "**ಪ್ಲೇಸ್‌ಮೆಂಟ್ / NIRF / ಪ್ರತ್ಯೇಕ ಹಾಸ್ಟೆಲ್ ಶುಲ್ಕಗಳ ಕುರಿತು:** ಪ್ರಸ್ತುತ KEA ಸೀಟು-ಮ್ಯಾಟ್ರಿಕ್ಸ್ ಮತ್ತು ಕಟ್-ಆಫ್ ಡೇಟಾಸೆಟ್‌ನಲ್ಲಿ ಅಧಿಕೃತ ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಪ್ಯಾಕೇಜ್ ಅಥವಾ NIRF ಶ್ರೇಯಾಂಕದ ಸಂಖ್ಯೆಗಳು ದಾಖಲಾಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಅಂದಾಜು ಸಂಖ್ಯೆಗಳನ್ನು ನೀಡದೆ ಅಧಿಕೃತ NIRF (`nirfindia.org`) ಮತ್ತು ಕಾಲೇಜಿನ ವೆಬ್‌ಸೈಟ್ ಪರಿಶೀಲಿಸಲು ಸಲಹೆ ನೀಡುತ್ತೇನೆ.\n\n"
-                    "ಸಾಮಾನ್ಯವಾಗಿ, ಕಂಪ್ಯೂಟರ್/ಸರ್ಕ್ಯೂಟ್ ವಿಭಾಗಗಳಲ್ಲಿ ನಿಮ್ಮ ಕೌಶಲ್ಯಗಳು, ಇಂಟರ್ನ್‌ಶಿಪ್‌ಗಳು ಮತ್ತು ಪ್ರಾಜೆಕ್ಟ್‌ಗಳು ಉತ್ತಮ ಪ್ಲೇಸ್‌ಮೆಂಟ್‌ಗೆ ಪ್ರಮುಖ ಪಾತ್ರ ವಹಿಸುತ್ತವೆ."
-                )
+                lines = [
+                    f"**{college.official_name}** (`{college.college_code}`) ಕುರಿತು ದೃಢೀಕೃತ ಮಾಹಿತಿ:\n",
+                    f"- **ಸ್ಥಳ:** {loc_str}",
+                    f"- **ಪ್ರಕಾರ:** {college.college_type} ({college.affiliation})",
+                    f"- **ಸರ್ಕಾರಿ ಕೋಟಾ ಬೋಧನಾ ಶುಲ್ಕ:** {fee_txt}",
+                    f"- **ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್:** {website_str}",
+                ]
+                if college.nirf_rank is not None:
+                    lines.append(f"- **NIRF ಶ್ರೇಯಾಂಕ (2025):** #{college.nirf_rank}")
+                if college.placement_rate is not None:
+                    lines.append(f"- **ದೃಢೀಕೃತ UG ಉದ್ಯೋಗ ಪ್ರಮಾಣ (NIRF):** **{college.placement_rate:.1f}%**")
+                if college.median_salary is not None:
+                    lines.append(f"- **ಮಧ್ಯಮ ವಾರ್ಷಿಕ ವೇತನ (NIRF):** **₹{college.median_salary:.2f} LPA**")
+                if not has_nirf_stats:
+                    lines.append("\n**ಪ್ಲೇಸ್‌ಮೆಂಟ್ / NIRF ವಿವರ:** ಈ ಕಾಲೇಜು ಕೋಡ್‌ಗೆ ಪ್ರಸ್ತುತ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ಅಧಿಕೃತ NIRF ಪ್ಲೇಸ್‌ಮೆಂಟ್ ಸಂಖ್ಯೆಗಳು ಲಭ್ಯವಿಲ್ಲ (ಹೀಗಾಗಿ ಅಂದಾಜು ಸಂಖ್ಯೆಗಳನ್ನು ನೀಡಲಾಗಿಲ್ಲ). ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್ ಅಥವಾ `nirfindia.org` ಪರಿಶೀಲಿಸಿ.")
+                reply = "\n".join(lines)
             else:
-                reply = (
-                    f"Here is what is verified in our database for **{college.official_name}** (`{college.college_code}`):\n\n"
-                    f"- **Location:** {loc_str}\n"
-                    f"- **Type:** {college.college_type} ({college.affiliation})\n"
-                    f"- **Verified Govt Quota Tuition:** {fee_txt}\n\n"
-                    "**About Placements / NIRF / Specific Hostel Fees:** Exact placement packages, NIRF rankings, and college-specific hostel tariffs aren't stored in the current KEA dataset (so I won't guess those numbers). "
-                    "For verified placement reports, check the college's official placement cell page or `nirfindia.org`.\n\n"
-                    "**General Guidance:** Regardless of campus, building strong DSA skills, real projects, and internships from your 2nd year onward makes the biggest difference in placement outcomes."
-                )
+                lines = [
+                    f"Verified Grow With Gyan data for **{college.official_name}** (`{college.college_code}`):\n",
+                    f"- **Location:** {loc_str}",
+                    f"- **Type:** {college.college_type} ({college.affiliation})",
+                    f"- **Verified Govt Quota Tuition:** {fee_txt}",
+                    f"- **Official Website:** {website_str}",
+                ]
+                if college.nirf_rank is not None:
+                    lines.append(f"- **NIRF Rank (2025 Engineering):** **#{college.nirf_rank}**")
+                if college.placement_rate is not None:
+                    lines.append(f"- **UG Placement Rate (Official NIRF):** **{college.placement_rate:.1f}%**")
+                if college.median_salary is not None:
+                    lines.append(f"- **Median Salary (Official NIRF):** **₹{college.median_salary:.2f} LPA**")
+                if not has_nirf_stats:
+                    lines.append(
+                        "\n**About Placements / NIRF:** Official NIRF UG placement stats aren't recorded for this specific KEA institution code yet (so I won't guess unverified figures). "
+                        "Check the official website above or `nirfindia.org` for institution filings."
+                    )
+                reply = "\n".join(lines)
+
+            asks_website_only = (
+                any(w in lower for w in ["website", "url", "ವೆಬ್‌ಸೈಟ್"])
+                and not any(w in lower for w in ["placement", "package", "salary", "ctc", "median", "nirf", "ಪ್ಲೇಸ್‌ಮೆಂಟ್", "ಪ್ಯಾಕೇಜ್", "ವೇತನ", "ಉದ್ಯೋಗ"])
+            )
             return ChatResponse(
                 reply=reply,
-                intent="hybrid_college_advice",
-                source_mode="hybrid",
-                grounded_data={"college_code": college.college_code},
+                intent="college_placement_lookup" if (has_nirf_stats or (asks_website_only and bool(college.official_website))) else "hybrid_college_advice",
+                source_mode="database" if (has_nirf_stats or (asks_website_only and bool(college.official_website))) else "hybrid",
+                grounded_data={
+                    "college_code": college.college_code,
+                    "nirf_rank": college.nirf_rank,
+                    "placement_rate": college.placement_rate,
+                    "median_salary": college.median_salary,
+                    "official_website": college.official_website,
+                },
                 suggested_questions=[
                     f"What is the cutoff for {college.college_code}?",
                     f"What branches are offered in {college.college_code}?",
-                    "How to prepare for engineering placements?"
+                    "Which colleges have the highest median salary?"
                 ] if not is_kn else cls._default_suggestions(language)[:3]
             )
 
@@ -1756,6 +1812,62 @@ class ChatbotService:
             re.search(rf"\b{re.escape(acr)}\b", norm_for_best)
             for acr in list(cls.ACRONYM_TO_CODE.keys()) + ["rv", "bms", "pes"]
         )
+        asks_placement_leaderboard = (
+            any(w in lower for w in ["placement", "placements", "salary", "median salary", "package", "nirf", "ವೇತನ", "ಪ್ಲೇಸ್‌ಮೆಂಟ್", "ಉದ್ಯೋಗ"])
+            and any(w in lower for w in ["top", "best", "highest", "which", "list", "show", "report", "colleges", "ಅತಿ ಹೆಚ್ಚು", "ಉತ್ತಮ", "ಯಾವ"])
+            and not any(w in lower for w in ["prepare", "preparation", "tips", "roadmap", "interview", "resume", "ಸಿದ್ಧತೆ"])
+            and not re.search(r"\bE\d{3}\b", cleaned_text, re.IGNORECASE)
+            and not has_explicit_acronym
+        )
+        if asks_placement_leaderboard:
+            ranked_cols = (
+                db.query(College)
+                .filter(College.median_salary.isnot(None))
+                .order_by(College.median_salary.desc(), College.college_code.asc())
+                .all()
+            )
+            seen_inst, top_placed = set(), []
+            for c in ranked_cols:
+                short_key = re.sub(r"[^a-z]", "", c.official_name.lower())[:14]
+                if short_key in seen_inst:
+                    continue
+                seen_inst.add(short_key)
+                top_placed.append(c)
+                if len(top_placed) >= 8:
+                    break
+            if top_placed:
+                if is_kn:
+                    lines = [
+                        f"{i+1}. **{c.official_name}** (`{c.college_code}`) — ಮಧ್ಯಮ ವೇತನ: **₹{c.median_salary:.2f} LPA**"
+                        + (f" • ಉದ್ಯೋಗ: **{c.placement_rate:.1f}%**" if c.placement_rate is not None else "")
+                        + (f" • NIRF **#{c.nirf_rank}**" if c.nirf_rank else "")
+                        for i, c in enumerate(top_placed)
+                    ]
+                    reply = "ಅಧಿಕೃತ **NIRF UG (4-ವರ್ಷದ)** ವರದಿಗಳ ಆಧಾರದ ಮೇಲೆ ಅತಿ ಹೆಚ್ಚು ಮಧ್ಯಮ ವೇತನ ಹೊಂದಿರುವ ಪ್ರಮುಖ KEA ಕಾಲೇಜುಗಳು:\n\n" + "\n".join(lines)
+                else:
+                    lines = [
+                        f"{i+1}. **{c.official_name}** (`{c.college_code}`) — Median Salary: **₹{c.median_salary:.2f} LPA**"
+                        + (f" • Placed: **{c.placement_rate:.1f}%**" if c.placement_rate is not None else "")
+                        + (f" • NIRF **#{c.nirf_rank}**" if c.nirf_rank else "")
+                        for i, c in enumerate(top_placed)
+                    ]
+                    reply = (
+                        "Top KEA engineering colleges in Grow With Gyan ranked by verified **NIRF UG (4-Year) Median Salary**:\n\n"
+                        + "\n".join(lines)
+                        + "\n\n*Ask about any college by name or code (e.g., `RVCE placement` or `E006 fees`) for cutoffs, fees, and website links.*"
+                    )
+                return finish(ChatResponse(
+                    reply=reply,
+                    intent="placement_leaderboard_lookup",
+                    source_mode="database",
+                    grounded_data={"count": len(top_placed)},
+                    suggested_questions=[
+                        "What is the placement and median salary of RVCE?",
+                        "Compare E005 and E006",
+                        "What is the cutoff for E009 PES University?"
+                    ] if not is_kn else cls._default_suggestions(lang)[:3],
+                ))
+
         asks_best_colleges = (
             any(w in lower for w in ["best", "top", "good", "famous", "popular", "premier", "ಅತ್ಯುತ್ತಮ", "ಟಾಪ್"])
             and any(w in lower for w in ["college", "colleges", "institute", "institutes", "ಕಾಲೇಜು", "ಕಾಲೇಜುಗಳು"])
@@ -1864,7 +1976,9 @@ class ChatbotService:
                 for w in [
                     "fee", "fees", "tuition", "management", "mgmt", "snq", "comedk", "private",
                     "govt", "mandatory", "hostel", "location", "address", "where", "branch",
-                    "branches", "seat", "cutoff", "cut-off", "rank", "ಶುಲ್ಕ", "ಸ್ಥಳ", "ವಿಭಾಗ", "ಕಟ್-ಆಫ್"
+                    "branches", "seat", "cutoff", "cut-off", "rank", "placement", "placements",
+                    "package", "salary", "ctc", "median", "nirf", "website", "url",
+                    "ಶುಲ್ಕ", "ಸ್ಥಳ", "ವಿಭಾಗ", "ಕಟ್-ಆಫ್", "ವೇತನ", "ಉದ್ಯೋಗ", "ಪ್ಲೇಸ್‌ಮೆಂಟ್"
                 ]
             )
             # Also follow up if user just typed a category like "what about 2AG?" (not asking what a category means)

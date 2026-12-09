@@ -101,6 +101,8 @@ def list_colleges(
             "affiliation": c.affiliation,
             "official_website": c.official_website,
             "nirf_rank": c.nirf_rank,
+            "placement_rate": c.placement_rate,
+            "median_salary": c.median_salary,
             "branches_count": b_count,
             "min_govt_fee": min_fee_rec or (56500.0 if "Govt" in c.official_name else 96574.0),
             "min_closing_rank": min_cut_rec
@@ -256,6 +258,8 @@ def compare_colleges(req: CompareRequest, db: Session = Depends(get_db)):
             "hostel_mess_fee": hostel + mess,
             "total_estimated_annual": tuition + mandatory + hostel + mess,
             "nirf_rank": college.nirf_rank,
+            "placement_rate": college.placement_rate,
+            "median_salary": college.median_salary,
             "accreditation": college.accreditation or "VTU Approved",
             "data_source": "KEA UGCET 2026 Official Admission Records"
         })

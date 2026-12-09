@@ -102,6 +102,7 @@ class RecommendationItemResponse(BaseModel):
     ranking_score: float
     nirf_rank: Optional[int] = None
     placement_rate: Optional[float] = None
+    median_salary: Optional[float] = None
     explanation: str
     data_source: str
     missing_data_warnings: List[str] = []
@@ -125,6 +126,8 @@ class CollegeListItem(BaseModel):
     affiliation: str
     official_website: Optional[str] = None
     nirf_rank: Optional[int] = None
+    placement_rate: Optional[float] = None
+    median_salary: Optional[float] = None
     branches_count: int = 0
     min_govt_fee: Optional[float] = None
     min_closing_rank: Optional[float] = None

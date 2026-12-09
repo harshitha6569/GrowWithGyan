@@ -232,6 +232,7 @@ class RecommendationEngine:
                 ranking_score=final_score,
                 nirf_rank=college.nirf_rank,
                 placement_rate=college.placement_rate,
+                median_salary=college.median_salary,
                 explanation=explanation,
                 data_source=cutoff.source_name,
                 missing_data_warnings=missing_warnings

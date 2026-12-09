@@ -236,6 +236,8 @@ export const kn: TranslationDict = {
     failedSave: 'ಕಾಲೇಜು ಉಳಿಸಲು ವಿಫಲವಾಗಿದೆ',
     keaPrefix: 'KEA:',
     nirfPrefix: 'NIRF #',
+    placedSuffix: '% ಉದ್ಯೋಗ',
+    medianSuffix: 'LPA ಸರಾಸರಿ ವೇತನ',
     karnataka: 'ಕರ್ನಾಟಕ',
     comparing: 'ಹೋಲಿಸಲಾಗುತ್ತಿದೆ',
     compare: 'ಹೋಲಿಸಿ',
@@ -301,6 +303,10 @@ export const kn: TranslationDict = {
     colKeaGovtSeats: 'KEA ಸರ್ಕಾರಿ ಸೀಟುಗಳು',
     verifiedNote:
       'ಕರ್ನಾಟಕ ಪರೀಕ್ಷಾ ಪ್ರಾಧಿಕಾರದ (KEA) UGCET ಅಧಿಕೃತ PDF ಪ್ರಕಟಣೆಯ ಆಧಾರದ ಮೇಲೆ ಮಾಹಿತಿಯನ್ನು ದೃಢೀಕರಿಸಲಾಗಿದೆ.',
+    nirfPlacementTitle: 'ಅಧಿಕೃತ NIRF ಉದ್ಯೋಗ ಮತ್ತು ವೇತನ ವರದಿ',
+    placementRateLabel: 'UG ಉದ್ಯೋಗ ಪ್ರಮಾಣ',
+    medianSalaryLabel: 'ಮಧ್ಯಮ ವಾರ್ಷಿಕ ವೇತನ',
+    lpaSuffix: 'LPA',
   },
   compare: {
     backToResults: 'ಶಿಫಾರಸುಗಳಿಗೆ ಹಿಂತಿರುಗಿ',
@@ -324,6 +330,8 @@ export const kn: TranslationDict = {
     rowMandatory: 'ಕಡ್ಡಾಯ ಶುಲ್ಕಗಳು',
     rowHostelMess: 'ಹಾಸ್ಟೆಲ್ ಮತ್ತು ಮೆಸ್ ಅಂದಾಜು',
     rowTotalAnnual: 'ಒಟ್ಟು ವಾರ್ಷಿಕ ವೆಚ್ಚ',
+    rowPlacementRate: 'ಉದ್ಯೋಗ ಪ್ರಮಾಣ (NIRF)',
+    rowMedianSalary: 'ಮಧ್ಯಮ ವೇತನ (NIRF)',
     rowAffiliation: 'ಸಂಯೋಜನೆ / ಸ್ಥಿತಿ',
     chartCutoffTitle: 'ಮುಕ್ತಾಯ ಶ್ರೇಣಿ ಹೋಲಿಕೆ (ಕಡಿಮೆ ಸಂಖ್ಯೆ = ಹೆಚ್ಚಿನ ಸ್ಪರ್ಧೆ)',
     chartCutoffSeries: 'ಮುಕ್ತಾಯ ಶ್ರೇಣಿ',

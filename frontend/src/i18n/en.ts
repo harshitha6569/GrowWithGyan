@@ -234,6 +234,8 @@ export const en = {
     failedSave: 'Failed to save college',
     keaPrefix: 'KEA:',
     nirfPrefix: 'NIRF #',
+    placedSuffix: '% Placed',
+    medianSuffix: 'LPA Median',
     karnataka: 'Karnataka',
     comparing: 'Comparing',
     compare: 'Compare',
@@ -299,6 +301,10 @@ export const en = {
     colKeaGovtSeats: 'KEA Govt Seats',
     verifiedNote:
       'Data verified against Karnataka Examinations Authority UGCET official PDF publication.',
+    nirfPlacementTitle: 'Official NIRF Placement & Salary Report',
+    placementRateLabel: 'UG Placement Rate',
+    medianSalaryLabel: 'Median Annual Salary',
+    lpaSuffix: 'LPA',
   },
   compare: {
     backToResults: 'Back to Recommendations',
@@ -322,6 +328,8 @@ export const en = {
     rowMandatory: 'Mandatory Fees',
     rowHostelMess: 'Hostel & Mess Estimate',
     rowTotalAnnual: 'Total Annual Cost',
+    rowPlacementRate: 'Placement Rate (NIRF)',
+    rowMedianSalary: 'Median Salary (NIRF)',
     rowAffiliation: 'Affiliation / Status',
     chartCutoffTitle: 'Closing Rank Comparison (Lower = Higher Selectivity)',
     chartCutoffSeries: 'Closing Rank',

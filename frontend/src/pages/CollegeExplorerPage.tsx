@@ -305,13 +305,25 @@ export const CollegeExplorerPage: React.FC = () => {
                 className="glass-card rounded-2xl bg-slate-900/75 border border-slate-800 hover:border-cyan-500/40 p-5 hover:shadow-[0_12px_36px_rgba(6,182,212,0.15)] transition-all flex flex-col justify-between group"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-2 gap-2">
+                  <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                     <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 px-2.5 py-0.5 rounded-md">
                       {col.college_code}
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-400 bg-slate-800/80 px-2.5 py-0.5 rounded-full border border-slate-700">
-                      {translateCollegeType(col.college_type)}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {col.nirf_rank && (
+                        <span className="text-[10px] font-bold bg-amber-950/60 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                          NIRF #{col.nirf_rank}
+                        </span>
+                      )}
+                      {col.median_salary != null && (
+                        <span className="text-[10px] font-bold bg-emerald-950/60 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                          ₹{col.median_salary.toFixed(2)} {t.explorer.lpaSuffix}
+                        </span>
+                      )}
+                      <span className="text-[11px] font-semibold text-slate-400 bg-slate-800/80 px-2.5 py-0.5 rounded-full border border-slate-700">
+                        {translateCollegeType(col.college_type)}
+                      </span>
+                    </div>
                   </div>
 
                   <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors leading-snug mt-2">
@@ -496,6 +508,29 @@ export const CollegeExplorerPage: React.FC = () => {
                       </>
                     )}
                   </div>
+
+                  {(collegeDetails.placement_rate != null || collegeDetails.median_salary != null) && (
+                    <div className="mt-4 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
+                      <div className="text-[11px] font-bold text-amber-300 flex items-center gap-1.5 mb-2">
+                        <Award className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{t.explorer.nirfPlacementTitle}</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">{t.explorer.placementRateLabel}</span>
+                          <span className="font-mono font-bold text-emerald-400 text-sm">
+                            {collegeDetails.placement_rate != null ? `${collegeDetails.placement_rate.toFixed(1)}%` : '—'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">{t.explorer.medianSalaryLabel}</span>
+                          <span className="font-mono font-bold text-cyan-300 text-sm">
+                            {collegeDetails.median_salary != null ? `₹${collegeDetails.median_salary.toFixed(2)} ${t.explorer.lpaSuffix}` : '—'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Branches & Offerings Matrix Table */}

@@ -111,6 +111,18 @@ export const CollegeCard: React.FC<CollegeCardProps> = ({
                   {t.collegeCard.nirfPrefix}{item.nirf_rank}
                 </span>
               )}
+
+              {item.placement_rate != null && (
+                <span className="text-[11px] font-semibold bg-emerald-950/40 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                  {item.placement_rate.toFixed(1)}{t.collegeCard.placedSuffix}
+                </span>
+              )}
+
+              {item.median_salary != null && (
+                <span className="text-[11px] font-semibold bg-cyan-950/40 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+                  ₹{item.median_salary.toFixed(2)} {t.collegeCard.medianSuffix}
+                </span>
+              )}
             </div>
 
             <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-cyan-300 transition-colors leading-snug">

@@ -48,6 +48,7 @@ export interface RecommendationItem {
   ranking_score: number;
   nirf_rank?: number | null;
   placement_rate?: number | null;
+  median_salary?: number | null;
   explanation: string;
   data_source: string;
   missing_data_warnings: string[];
@@ -88,6 +89,8 @@ export interface CollegeListItem {
   affiliation: string;
   official_website?: string | null;
   nirf_rank?: number | null;
+  placement_rate?: number | null;
+  median_salary?: number | null;
   branches_count: number;
   min_govt_fee: number;
   min_closing_rank?: number | null;

@@ -6,18 +6,20 @@ from .core.config import settings
 from .core.database import Base, engine, SessionLocal
 from .models import College
 from .services.data_loader import init_database
+from .services.nirf_importer import sync_nirf_metrics
 from .api import auth, profile, recommendations, colleges, saved_colleges, chat, admin, meta
 
 # Ensure tables exist and seed initial records if running against an empty database
 Base.metadata.create_all(bind=engine)
 _repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if os.path.exists(os.path.join(_repo_root, "PROF_CODE_E_R_15072026english (1).pdf")):
-    _db = SessionLocal()
-    try:
-        if _db.query(College).count() == 0:
-            init_database(_db, _repo_root)
-    finally:
-        _db.close()
+_db = SessionLocal()
+try:
+    if _db.query(College).count() == 0 and os.path.exists(os.path.join(_repo_root, "PROF_CODE_E_R_15072026english (1).pdf")):
+        init_database(_db, _repo_root)
+    if _db.query(College).count() > 0:
+        sync_nirf_metrics(_db)
+finally:
+    _db.close()
 
 app = FastAPI(
     title=settings.APP_NAME,

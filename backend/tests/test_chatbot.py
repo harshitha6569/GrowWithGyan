@@ -215,3 +215,35 @@ def test_chatbot_dataset_training_capabilities():
     gdg = client.post("/api/chat", json={"message": "Show colleges in Gadag", "conversation_id": "train-6"})
     assert gdg.status_code == 200
     assert "E291" in gdg.json()["reply"]
+
+
+def test_chatbot_nirf_placement_and_salary_training():
+    # 1. Specific college placement + NIRF rank + median salary lookup (MSRIT E006)
+    res = client.post("/api/chat", json={"message": "What is the placement and NIRF rank for E006?", "conversation_id": "nirf-1"})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["intent"] == "college_placement_lookup"
+    assert data["source_mode"] == "database"
+    assert "#75" in data["reply"]
+    assert "73.2%" in data["reply"]
+    assert "7.50 LPA" in data["reply"]
+
+    # 2. Acronym + typo + follow-up placement lookup (RVCE)
+    rv1 = client.post("/api/chat", json={"message": "Where is RVCE?", "conversation_id": "nirf-follow"})
+    assert rv1.status_code == 200
+    rv2 = client.post("/api/chat", json={"message": "what adout placment medain sallery?", "conversation_id": "nirf-follow"})
+    assert rv2.status_code == 200
+    assert "71.1%" in rv2.json()["reply"]
+    assert "10.00 LPA" in rv2.json()["reply"]
+
+    # 3. Placement leaderboard lookup
+    top_p = client.post("/api/chat", json={"message": "Which colleges have the highest median salary?", "conversation_id": "nirf-top"})
+    assert top_p.status_code == 200
+    assert top_p.json()["intent"] == "placement_leaderboard_lookup"
+    assert "13.05 LPA" in top_p.json()["reply"]
+    assert "10.00 LPA" in top_p.json()["reply"]
+
+    # 4. Career roadmap query must still route to career prep, not leaderboard
+    prep = client.post("/api/chat", json={"message": "How to prepare for engineering placements?", "conversation_id": "nirf-prep"})
+    assert prep.status_code == 200
+    assert prep.json()["intent"] != "placement_leaderboard_lookup"

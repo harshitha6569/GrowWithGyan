@@ -260,6 +260,24 @@ export const CollegeComparisonPage: React.FC = () => {
                   </tr>
 
                   <tr className="divide-x divide-slate-800/60">
+                    <td className="p-3.5 font-bold text-white">{t.compare.rowPlacementRate}</td>
+                    {comparedData.map((c, i) => (
+                      <td key={i} className="p-3.5 font-mono font-semibold text-emerald-400">
+                        {c.placement_rate != null ? `${Number(c.placement_rate).toFixed(1)}%` : t.common.notAvailable}
+                      </td>
+                    ))}
+                  </tr>
+
+                  <tr className="divide-x divide-slate-800/60 bg-slate-950/40">
+                    <td className="p-3.5 font-bold text-white">{t.compare.rowMedianSalary}</td>
+                    {comparedData.map((c, i) => (
+                      <td key={i} className="p-3.5 font-mono font-semibold text-amber-300">
+                        {c.median_salary != null ? `₹${Number(c.median_salary).toFixed(2)} LPA` : t.common.notAvailable}
+                      </td>
+                    ))}
+                  </tr>
+
+                  <tr className="divide-x divide-slate-800/60">
                     <td className="p-3.5 font-bold text-white">{t.compare.rowAffiliation}</td>
                     {comparedData.map((c, i) => (
                       <td key={i} className="p-3.5 text-slate-300">{c.affiliation || 'VTU'}</td>

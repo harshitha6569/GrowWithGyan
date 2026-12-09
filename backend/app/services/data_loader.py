@@ -526,6 +526,9 @@ def init_database(db: Session, base_dir: str):
         db.commit()
         print(f"Extraction complete! Total cutoffs inserted: {total_cutoffs_inserted}")
 
+    from .nirf_importer import sync_nirf_metrics
+    sync_nirf_metrics(db)
+
     # Add log entry
     import_log = DataImportLog(
         user_id=admin.id if admin else None,
